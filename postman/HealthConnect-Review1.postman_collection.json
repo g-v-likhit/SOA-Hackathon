@@ -1,0 +1,722 @@
+{
+  "info": {
+    "_postman_id": "4a9ebac2-8d16-46e7-9b6e-b220ff3f10ab",
+    "name": "HealthConnect Review 2",
+    "description": "Service-organized REST and OpenAPI requests for HealthConnect. Uses synthetic example data only. Login requests capture role-specific JWTs in collection variables; positive and negative checks assert expected status codes. Credentials and tokens are blank by default and must remain local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "authBase", "value": "http://localhost:8086" },
+    { "key": "patientBase", "value": "http://localhost:8082" },
+    { "key": "practitionerBase", "value": "http://localhost:8083" },
+    { "key": "appointmentBase", "value": "http://localhost:8084" },
+    { "key": "prescriptionBase", "value": "http://localhost:8085" },
+    { "key": "gatewayBase", "value": "http://localhost:8080" },
+    { "key": "authEmail", "value": "" },
+    { "key": "syntheticAuthPassword", "value": "" },
+    { "key": "syntheticPatientPassword", "value": "" },
+    { "key": "jwt", "value": "" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "adminJwt", "value": "" },
+    { "key": "practitionerEmail", "value": "" },
+    { "key": "practitionerPassword", "value": "" },
+    { "key": "practitionerJwt", "value": "" },
+    { "key": "practitionerUserId", "value": "" },
+    { "key": "patientEmail", "value": "" },
+    { "key": "patientPassword", "value": "" },
+    { "key": "patientJwt", "value": "" },
+    { "key": "secondPatientEmail", "value": "" },
+    { "key": "secondPatientPassword", "value": "" },
+    { "key": "secondPatientJwt", "value": "" },
+    { "key": "disposablePractitionerEmail", "value": "" },
+    { "key": "disposablePractitionerPassword", "value": "" },
+    { "key": "disposablePractitionerUserId", "value": "" },
+    { "key": "disposablePractitionerId", "value": "" },
+    { "key": "patientId", "value": "" },
+    { "key": "practitionerId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "prescriptionId", "value": "" },
+    { "key": "appointmentTime", "value": "" },
+    { "key": "practitionerInstanceA", "value": "" },
+    { "key": "practitionerInstanceB", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth Service",
+      "item": [
+        {
+          "name": "Register synthetic account",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('authEmail', `review-${Date.now()}@example.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic Review User\",\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"{{syntheticAuthPassword}}\"\n}"
+            },
+            "url": "{{authBase}}/auth/register"
+          }
+        },
+        {
+          "name": "Login and save JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jwt', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"{{syntheticAuthPassword}}\"\n}"
+            },
+            "url": "{{authBase}}/auth/login"
+          }
+        },
+        {
+          "name": "Verify JWT",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": "{{authBase}}/auth/verify"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient Service",
+      "item": [
+        {
+          "name": "Create synthetic patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('patientId', pm.response.json().patientId);",
+                  "pm.test('Password is not returned', () => pm.expect(pm.response.json()).not.to.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic Patient\",\n  \"email\": \"patient-{{$guid}}@example.test\",\n  \"password\": \"{{syntheticPatientPassword}}\",\n  \"medicalHistorySummary\": \"Synthetic test data only\"\n}"
+            },
+            "url": "{{patientBase}}/api/patients"
+          }
+        },
+        {
+          "name": "List patients",
+          "request": { "method": "GET", "url": "{{patientBase}}/api/patients" }
+        },
+        {
+          "name": "Get patient",
+          "request": { "method": "GET", "url": "{{patientBase}}/api/patients/{{patientId}}" }
+        },
+        {
+          "name": "Update patient",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Synthetic Patient\",\n  \"email\": \"patient-{{$guid}}@example.test\",\n  \"password\": \"{{syntheticPatientPassword}}\",\n  \"medicalHistorySummary\": \"Updated synthetic test data only\"\n}"
+            },
+            "url": "{{patientBase}}/api/patients/{{patientId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Practitioner Service",
+      "item": [
+        {
+          "name": "Create synthetic practitioner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('practitionerId', pm.response.json().practitionerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr. Synthetic Review\",\n  \"specialization\": \"General Practice\",\n  \"consultationFee\": 75.00,\n  \"availabilityStatus\": \"AVAILABLE\"\n}"
+            },
+            "url": "{{practitionerBase}}/api/practitioners"
+          }
+        },
+        {
+          "name": "List or search practitioners",
+          "request": { "method": "GET", "url": "{{practitionerBase}}/api/practitioners?specialization=General%20Practice" }
+        },
+        {
+          "name": "Get practitioner",
+          "request": { "method": "GET", "url": "{{practitionerBase}}/api/practitioners/{{practitionerId}}" }
+        },
+        {
+          "name": "Update practitioner",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr. Updated Synthetic Review\",\n  \"specialization\": \"General Practice\",\n  \"consultationFee\": 80.00,\n  \"availabilityStatus\": \"AVAILABLE\"\n}"
+            },
+            "url": "{{practitionerBase}}/api/practitioners/{{practitionerId}}"
+          }
+        },
+        {
+          "name": "Update practitioner availability",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"availabilityStatus\": \"UNAVAILABLE\"\n}" },
+            "url": "{{practitionerBase}}/api/practitioners/{{practitionerId}}/availability"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointment Service",
+      "item": [
+        {
+          "name": "Create appointment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const slot = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 19);",
+                  "pm.collectionVariables.set('appointmentTime', slot);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('appointmentId', pm.response.json().appointmentId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"practitionerId\": {{practitionerId}},\n  \"appointmentTime\": \"{{appointmentTime}}\"\n}"
+            },
+            "url": "{{appointmentBase}}/api/appointments"
+          }
+        },
+        {
+          "name": "List or filter appointments",
+          "request": {
+            "method": "GET",
+            "url": "{{appointmentBase}}/api/appointments?patientId={{patientId}}&practitionerId={{practitionerId}}"
+          }
+        },
+        {
+          "name": "Get appointment",
+          "request": { "method": "GET", "url": "{{appointmentBase}}/api/appointments/{{appointmentId}}" }
+        },
+        {
+          "name": "Update appointment",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"practitionerId\": {{practitionerId}},\n  \"appointmentTime\": \"{{appointmentTime}}\"\n}"
+            },
+            "url": "{{appointmentBase}}/api/appointments/{{appointmentId}}"
+          }
+        },
+        {
+          "name": "Confirm appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentStatus\": \"CONFIRMED\"\n}" },
+            "url": "{{appointmentBase}}/api/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "Complete appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentStatus\": \"COMPLETED\"\n}" },
+            "url": "{{appointmentBase}}/api/appointments/{{appointmentId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prescription Service",
+      "item": [
+        {
+          "name": "Create prescription for completed appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('prescriptionId', pm.response.json().prescriptionId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": {{appointmentId}},\n  \"medicationDetails\": \"Synthetic medication 10 mg\",\n  \"instructions\": \"Synthetic review: take once daily\"\n}"
+            },
+            "url": "{{prescriptionBase}}/api/prescriptions"
+          }
+        },
+        {
+          "name": "List or filter prescriptions by appointment",
+          "request": {
+            "method": "GET",
+            "url": "{{prescriptionBase}}/api/prescriptions?appointmentId={{appointmentId}}"
+          }
+        },
+        {
+          "name": "Get prescription",
+          "request": { "method": "GET", "url": "{{prescriptionBase}}/api/prescriptions/{{prescriptionId}}" }
+        },
+        {
+          "name": "Update prescription",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": {{appointmentId}},\n  \"medicationDetails\": \"Synthetic medication 10 mg\",\n  \"instructions\": \"Updated synthetic review instructions\"\n}"
+            },
+            "url": "{{prescriptionBase}}/api/prescriptions/{{prescriptionId}}"
+          }
+        },
+        {
+          "name": "Void prescription (DELETE retains record)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": "{{prescriptionBase}}/api/prescriptions/{{prescriptionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup (optional)",
+      "description": "Use only for records created by this collection. Cancel an appointment only before it is completed; completed visits are retained.",
+      "item": [
+        {
+          "name": "Cancel active appointment (DELETE retains record)",
+          "request": { "method": "DELETE", "url": "{{appointmentBase}}/api/appointments/{{appointmentId}}" }
+        },
+        {
+          "name": "Delete synthetic patient",
+          "request": { "method": "DELETE", "url": "{{patientBase}}/api/patients/{{patientId}}" }
+        },
+        {
+          "name": "Delete synthetic practitioner",
+          "request": { "method": "DELETE", "url": "{{practitionerBase}}/api/practitioners/{{practitionerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Gateway Verification (port 8080)",
+      "description": "Uses role-specific JWTs and the API Gateway. Set account emails/passwords in a local Postman environment; do not export secrets. Only the disposable practitioner profile is deleted.",
+      "item": [
+        {
+          "name": "ADMIN login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('ADMIN login succeeded', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('adminJwt', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/login"
+          }
+        },
+        {
+          "name": "Verify ADMIN role",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('ADMIN JWT valid', () => pm.response.to.have.status(200));", "pm.test('ADMIN role claim', () => pm.expect(pm.response.json().roles).to.include('ADMIN'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminJwt}}" }], "url": "{{gatewayBase}}/auth/verify" }
+        },
+        {
+          "name": "ADMIN list accounts and resolve practitioner user ID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Account listing allowed', () => pm.response.to.have.status(200));", "const user = pm.response.json().find(u => u.email.toLowerCase() === pm.collectionVariables.get('practitionerEmail').toLowerCase() && u.role === 'PRACTITIONER');", "pm.expect(user, 'provisioned practitioner account').to.exist;", "pm.collectionVariables.set('practitionerUserId', String(user.userId));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminJwt}}" }], "url": "{{gatewayBase}}/auth/admin/users" }
+        },
+        {
+          "name": "PRACTITIONER login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('PRACTITIONER login succeeded', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('practitionerJwt', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{practitionerEmail}}\",\n  \"password\": \"{{practitionerPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/login"
+          }
+        },
+        {
+          "name": "Verify PRACTITIONER role",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('PRACTITIONER JWT valid', () => pm.response.to.have.status(200));", "pm.test('PRACTITIONER role claim', () => pm.expect(pm.response.json().roles).to.include('PRACTITIONER'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }], "url": "{{gatewayBase}}/auth/verify" }
+        },
+        {
+          "name": "PRACTITIONER get own profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Own profile returned', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('practitionerId', String(pm.response.json().practitionerId));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }], "url": "{{gatewayBase}}/api/practitioners/me" }
+        },
+        {
+          "name": "PRACTITIONER update own profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Own profile updated', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Synthetic Review\",\n  \"specialization\": \"General Practice\",\n  \"consultationFee\": 75.00,\n  \"availabilityStatus\": \"AVAILABLE\"\n}" },
+            "url": "{{gatewayBase}}/api/practitioners/me"
+          }
+        },
+        {
+          "name": "PRACTITIONER update own availability",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Availability updated', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"availabilityStatus\": \"AVAILABLE\"\n}" },
+            "url": "{{gatewayBase}}/api/practitioners/me/availability"
+          }
+        },
+        {
+          "name": "ADMIN create disposable practitioner account",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Disposable account created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('disposablePractitionerUserId', String(pm.response.json().userId));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Synthetic Disposable Practitioner\",\n  \"email\": \"{{disposablePractitionerEmail}}\",\n  \"password\": \"{{disposablePractitionerPassword}}\",\n  \"role\": \"PRACTITIONER\"\n}" },
+            "url": "{{gatewayBase}}/auth/admin/users"
+          }
+        },
+        {
+          "name": "ADMIN POST disposable practitioner profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner profile created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('disposablePractitionerId', String(pm.response.json().practitionerId));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Disposable Synthetic\",\n  \"specialization\": \"General Practice\",\n  \"consultationFee\": 20.00,\n  \"availabilityStatus\": \"AVAILABLE\",\n  \"authUserId\": {{disposablePractitionerUserId}}\n}" },
+            "url": "{{gatewayBase}}/api/practitioners"
+          }
+        },
+        {
+          "name": "ADMIN GET disposable practitioner",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner fetched', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminJwt}}" }], "url": "{{gatewayBase}}/api/practitioners/{{disposablePractitionerId}}" }
+        },
+        {
+          "name": "ADMIN PUT disposable practitioner",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner updated', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Updated Disposable Synthetic\",\n  \"specialization\": \"Family Medicine\",\n  \"consultationFee\": 25.00,\n  \"availabilityStatus\": \"AVAILABLE\",\n  \"authUserId\": {{disposablePractitionerUserId}}\n}" },
+            "url": "{{gatewayBase}}/api/practitioners/{{disposablePractitionerId}}"
+          }
+        },
+        {
+          "name": "ADMIN DELETE disposable practitioner profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Disposable profile deleted', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminJwt}}" }], "url": "{{gatewayBase}}/api/practitioners/{{disposablePractitionerId}}" }
+        },
+        {
+          "name": "Register synthetic patient",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient account registered', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Synthetic Patient\",\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"{{patientPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/register"
+          }
+        },
+        {
+          "name": "PATIENT login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('PATIENT login succeeded', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('patientJwt', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"{{patientPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/login"
+          }
+        },
+        {
+          "name": "Verify PATIENT role",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('PATIENT JWT valid', () => pm.response.to.have.status(200));", "pm.test('PATIENT role claim', () => pm.expect(pm.response.json().roles).to.include('PATIENT'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/auth/verify" }
+        },
+        {
+          "name": "Create synthetic patient profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient profile created', () => pm.response.to.have.status(201));", "pm.test('Response excludes password', () => pm.expect(pm.response.json()).not.to.have.property('password'));", "pm.collectionVariables.set('patientId', String(pm.response.json().patientId));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{patientJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Synthetic Patient\",\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"{{patientPassword}}\",\n  \"medicalHistorySummary\": \"Synthetic verification only\"\n}" },
+            "url": "{{gatewayBase}}/api/patients"
+          }
+        },
+        {
+          "name": "Register second synthetic patient for cross-user checks",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second patient account registered', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Synthetic Patient Two\",\n  \"email\": \"{{secondPatientEmail}}\",\n  \"password\": \"{{secondPatientPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/register"
+          }
+        },
+        {
+          "name": "Second PATIENT login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second PATIENT login succeeded', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('secondPatientJwt', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{secondPatientEmail}}\",\n  \"password\": \"{{secondPatientPassword}}\"\n}" },
+            "url": "{{gatewayBase}}/auth/login"
+          }
+        },
+        {
+          "name": "Create second synthetic patient profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Second patient profile created', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{secondPatientJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Synthetic Patient Two\",\n  \"email\": \"{{secondPatientEmail}}\",\n  \"password\": \"{{secondPatientPassword}}\",\n  \"medicalHistorySummary\": \"Synthetic cross-user test only\"\n}" },
+            "url": "{{gatewayBase}}/api/patients"
+          }
+        },
+        {
+          "name": "Reject cross-user patient profile access",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Cross-user patient profile forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{secondPatientJwt}}" }], "url": "{{gatewayBase}}/api/patients/{{patientId}}" }
+        },
+        {
+          "name": "PATIENT book appointment",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const slot = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 19);", "pm.collectionVariables.set('appointmentTime', slot);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Appointment booked', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('appointmentId', String(pm.response.json().appointmentId));"] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{patientJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"patientId\": {{patientId}},\n  \"practitionerId\": {{practitionerId}},\n  \"appointmentTime\": \"{{appointmentTime}}\"\n}" },
+            "url": "{{gatewayBase}}/api/appointments"
+          }
+        },
+        {
+          "name": "PRACTITIONER list assigned appointments",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Assigned appointment list returned', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }], "url": "{{gatewayBase}}/api/appointments?practitionerId={{practitionerId}}" }
+        },
+        {
+          "name": "Reject cross-user appointment access",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Cross-user appointment forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{secondPatientJwt}}" }], "url": "{{gatewayBase}}/api/appointments/{{appointmentId}}" }
+        },
+        {
+          "name": "Reject patient consultation completion",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient cannot complete appointment', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{patientJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentStatus\": \"COMPLETED\"\n}" },
+            "url": "{{gatewayBase}}/api/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "PRACTITIONER confirm appointment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Appointment confirmed', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentStatus\": \"CONFIRMED\"\n}" },
+            "url": "{{gatewayBase}}/api/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "PRACTITIONER complete consultation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Consultation completed', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentStatus\": \"COMPLETED\"\n}" },
+            "url": "{{gatewayBase}}/api/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "PRACTITIONER generate prescription",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Prescription generated', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('prescriptionId', String(pm.response.json().prescriptionId));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{practitionerJwt}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentId\": {{appointmentId}},\n  \"medicationDetails\": \"Synthetic medication 10 mg\",\n  \"instructions\": \"Synthetic verification only; once daily\"\n}" },
+            "url": "{{gatewayBase}}/api/prescriptions"
+          }
+        },
+        {
+          "name": "PATIENT retrieve own prescriptions",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient prescription retrieval allowed', () => pm.response.to.have.status(200));", "pm.test('At least one prescription returned', () => pm.expect(pm.response.json().length).to.be.above(0));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/api/prescriptions?appointmentId={{appointmentId}}" }
+        },
+        {
+          "name": "PATIENT get own prescription",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Own prescription returned', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/api/prescriptions/{{prescriptionId}}" }
+        },
+        {
+          "name": "Reject cross-user prescription access",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Cross-user prescription forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{secondPatientJwt}}" }], "url": "{{gatewayBase}}/api/prescriptions/{{prescriptionId}}" }
+        },
+        {
+          "name": "Reject missing JWT",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing JWT rejected', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": "{{gatewayBase}}/api/appointments" }
+        },
+        {
+          "name": "Reject patient access to admin patient list",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient role forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/api/patients" }
+        }
+      ]
+    },
+    {
+      "name": "OpenAPI Documentation",
+      "item": [
+        {
+          "name": "Auth Service",
+          "item": [
+            {
+              "name": "Fetch OpenAPI document",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Auth OpenAPI document is available', () => pm.response.to.have.status(200));", "pm.test('OpenAPI document has a version', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{authBase}}/v3/api-docs" }
+            }
+          ]
+        },
+        {
+          "name": "Patient Service",
+          "item": [
+            {
+              "name": "Fetch OpenAPI document",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Patient OpenAPI document is available', () => pm.response.to.have.status(200));", "pm.test('OpenAPI document has a version', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{patientBase}}/v3/api-docs" }
+            }
+          ]
+        },
+        {
+          "name": "Practitioner Service",
+          "item": [
+            {
+              "name": "Fetch OpenAPI document",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner OpenAPI document is available', () => pm.response.to.have.status(200));", "pm.test('OpenAPI document has a version', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{practitionerBase}}/v3/api-docs" }
+            }
+          ]
+        },
+        {
+          "name": "Appointment Service",
+          "item": [
+            {
+              "name": "Fetch OpenAPI document",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Appointment OpenAPI document is available', () => pm.response.to.have.status(200));", "pm.test('OpenAPI document has a version', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{appointmentBase}}/v3/api-docs" }
+            }
+          ]
+        },
+        {
+          "name": "Prescription Service",
+          "item": [
+            {
+              "name": "Fetch OpenAPI document",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Prescription OpenAPI document is available', () => pm.response.to.have.status(200));", "pm.test('OpenAPI document has a version', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{prescriptionBase}}/v3/api-docs" }
+            }
+          ]
+        },
+        {
+          "name": "Gateway Load Balancing",
+          "description": "Run both requests in order using a PATIENT JWT. The response header identifies which Practitioner instance served each request.",
+          "item": [
+            {
+              "name": "Capture Practitioner instance A",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner request succeeded', () => pm.response.to.have.status(200));", "const instance = pm.response.headers.get('X-HealthConnect-Instance');", "pm.test('Response identifies an instance', () => pm.expect(instance).to.be.oneOf(['practitioner-service:8083', 'practitioner-service:8087']));", "pm.collectionVariables.set('practitionerInstanceA', instance);"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/api/practitioners" }
+            },
+            {
+              "name": "Capture Practitioner instance B and assert balancing",
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practitioner request succeeded', () => pm.response.to.have.status(200));", "const instance = pm.response.headers.get('X-HealthConnect-Instance');", "pm.test('Response identifies an instance', () => pm.expect(instance).to.be.oneOf(['practitioner-service:8083', 'practitioner-service:8087']));", "pm.test('Gateway selected the other instance', () => pm.expect(instance).not.to.eql(pm.collectionVariables.get('practitionerInstanceA')));", "pm.collectionVariables.set('practitionerInstanceB', instance);"] } }],
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{patientJwt}}" }], "url": "{{gatewayBase}}/api/practitioners" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

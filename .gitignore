@@ -1,0 +1,53 @@
+target/
+**/target/
+.idea/
+*.iml
+.vscode/
+node_modules/
+**/node_modules/
+frontend/dist/
+
+# Local credentials, signing keys, and runtime output
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+secrets/
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.log
+logs/
+**/logs/
+
+# Dependencies and build files
+node_modules/
+target/
+dist/
+build/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Temporary files
+*.tmp
+*.class
+.DS_Store
+Thumbs.db
+
+*.encoding-backup

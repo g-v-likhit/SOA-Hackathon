@@ -1,0 +1,57 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/healthconnect_auth}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+  issuer: ${JWT_ISSUER:healthconnect-auth}
+
+healthconnect:
+  demo-provisioning:
+    enabled: ${HC_DEMO_PROVISIONING_ENABLED:false}
+    admin-email: ${HC_DEMO_ADMIN_EMAIL:}
+    admin-password: ${HC_DEMO_ADMIN_PASSWORD:}
+    practitioner-email: ${HC_DEMO_PRACTITIONER_EMAIL:}
+    practitioner-password: ${HC_DEMO_PRACTITIONER_PASSWORD:}
+
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:healthconnect-auth}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    registry-fetch-interval-seconds: 10
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

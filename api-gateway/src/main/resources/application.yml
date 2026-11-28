@@ -1,0 +1,96 @@
+server:
+  port: 8080
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth/**
+        - id: patient-service
+          uri: lb://PATIENT-SERVICE
+          predicates:
+            - Path=/api/patients/**
+        - id: practitioner-service
+          uri: lb://PRACTITIONER-SERVICE
+          predicates:
+            - Path=/api/practitioners/**
+        - id: appointment-service
+          uri: lb://APPOINTMENT-SERVICE
+          predicates:
+            - Path=/api/appointments/**
+        - id: prescription-service
+          uri: lb://PRESCRIPTION-SERVICE
+          predicates:
+            - Path=/api/prescriptions/**
+        - id: auth-health
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/_health/auth
+          filters:
+            - SetPath=/actuator/health
+        - id: patient-health
+          uri: lb://PATIENT-SERVICE
+          predicates:
+            - Path=/_health/patient
+          filters:
+            - SetPath=/actuator/health
+        - id: practitioner-health
+          uri: lb://PRACTITIONER-SERVICE
+          predicates:
+            - Path=/_health/practitioner
+          filters:
+            - SetPath=/actuator/health
+        - id: appointment-health
+          uri: lb://APPOINTMENT-SERVICE
+          predicates:
+            - Path=/_health/appointment
+          filters:
+            - SetPath=/actuator/health
+        - id: prescription-health
+          uri: lb://PRESCRIPTION-SERVICE
+          predicates:
+            - Path=/_health/prescription
+          filters:
+            - SetPath=/actuator/health
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER:healthconnect-auth}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:healthconnect-auth}
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    registry-fetch-interval-seconds: 10
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

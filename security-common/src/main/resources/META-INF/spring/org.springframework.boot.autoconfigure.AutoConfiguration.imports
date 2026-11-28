@@ -1,0 +1,2 @@
+com.healthconnect.security.JwtSecurityAutoConfiguration
+com.healthconnect.security.JwtSecurityAutoConfiguration$ServletSecurityConfiguration
