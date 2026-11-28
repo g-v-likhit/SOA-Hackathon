@@ -1,0 +1,5 @@
+CREATE DATABASE healthconnect_auth;
+CREATE DATABASE healthconnect_patient;
+CREATE DATABASE healthconnect_practitioner;
+CREATE DATABASE healthconnect_appointment;
+CREATE DATABASE healthconnect_prescription;

@@ -1,0 +1,159 @@
+x-common-env: &common-env
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+  JWT_ISSUER: healthconnect-auth
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+  CORS_ALLOWED_ORIGINS: ${APP_ORIGIN:-http://127.0.0.1:3001}
+
+x-db-env: &db-env
+  <<: *common-env
+  DB_USERNAME: postgres
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  eureka-server:
+    build:
+      context: .
+      args:
+        SERVICE: eureka-server
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        SERVICE: api-gateway
+    environment:
+      <<: *common-env
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: .
+      args:
+        SERVICE: auth-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_auth
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  patient-service:
+    build:
+      context: .
+      args:
+        SERVICE: patient-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_patient
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  practitioner-service:
+    build:
+      context: .
+      args:
+        SERVICE: practitioner-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_practitioner
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  practitioner-replica:
+    build:
+      context: .
+      args:
+        SERVICE: practitioner-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_practitioner
+      SERVER_PORT: 8087
+      EUREKA_INSTANCE_INSTANCE_ID: practitioner-service:8087
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  appointment-service:
+    build:
+      context: .
+      args:
+        SERVICE: appointment-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_appointment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  prescription-service:
+    build:
+      context: .
+      args:
+        SERVICE: prescription-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:postgresql://postgres:5432/healthconnect_prescription
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1:3001}:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+
+
+
+

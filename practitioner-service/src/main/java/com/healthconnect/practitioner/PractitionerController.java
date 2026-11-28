@@ -59,6 +59,27 @@ public class PractitionerController {
         return practitionerService.findBySpecialization(specialization, availableOnly);
     }
 
+    @PostMapping("/recommend")
+    @PreAuthorize("hasRole('PATIENT')")
+    public java.util.Map<String, Object> recommend(
+            @RequestBody java.util.Map<String, String> request) {
+
+        String symptoms = request.get("symptoms");
+
+        if (symptoms == null || symptoms.isBlank() || symptoms.length() > 500) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Enter symptoms between 1 and 500 characters");
+        }
+
+        String specialization = DoctorRecommendation.recommend(symptoms);
+
+        return java.util.Map.of(
+                "specialization", specialization,
+                "doctors", practitionerService.findBySpecialization(specialization, true),
+                "disclaimer", "Not a medical diagnosis. For emergencies, seek immediate medical care."
+        );
+    }
+
     @GetMapping("/{practitionerId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'PATIENT', 'PRACTITIONER')")
     public PractitionerResponse findById(
@@ -138,3 +159,4 @@ public class PractitionerController {
                 HttpStatus.FORBIDDEN, "The access token is missing its user identity");
     }
 }
+

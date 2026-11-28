@@ -1,0 +1,13 @@
+.git
+**/target
+**/node_modules
+**/dist
+**/*.log
+**/*.bak
+**/*.encoding-backup
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/application-local.yml
+**/application-local.properties

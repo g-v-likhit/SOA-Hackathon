@@ -1,11 +1,11 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [int]$Port = 8087
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$jarPath = Join-Path $projectRoot 'practitioner-service\target\practitioner-service-0.0.1-SNAPSHOT-review2.jar'
+$jarPath = Join-Path $projectRoot 'practitioner-service\target\practitioner-service-0.0.1-SNAPSHOT.jar'
 if (-not (Test-Path -LiteralPath $jarPath)) {
     throw 'The Review 2 Practitioner JAR is missing. Build with -Dhealthconnect.build.name.suffix=-review2.'
 }
@@ -165,3 +165,4 @@ if (-not $registered) {
 Write-Host "Practitioner replica is healthy and registered: http://localhost:$Port (PID $($process.Id))."
 Write-Host "Swagger UI: http://localhost:$Port/swagger-ui/index.html"
 Write-Host "Logs: $stdoutPath"
+

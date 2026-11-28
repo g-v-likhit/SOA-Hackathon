@@ -51,3 +51,13 @@ application-local.yml
 Thumbs.db
 
 *.encoding-backup
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.pem
+crash.log
